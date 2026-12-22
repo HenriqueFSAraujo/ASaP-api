@@ -95,25 +95,39 @@ public class DocumentosGeraisPdfService {
 
     @Transactional
     public void deletarPorId(Long id, String authenticatedUserName) {
+        validarAcessoAdministrador(authenticatedUserName);
         DocumentoPdf documento = documentoPdfRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Documento nao encontrado com ID: " + id));
-        validarAcessoUsuario(authenticatedUserName, documento.getUserInfo().getId());
         documentoPdfRepository.delete(documento);
     }
 
     private void validarAcessoUsuario(String authenticatedUserName, Long targetUserId) {
-        if (authenticatedUserName == null || authenticatedUserName.isBlank()) {
-            throw new AccessDeniedException("Autenticacao obrigatoria.");
-        }
-
-        UserInfo authenticatedUser = userLoginRepository.findByUserName(authenticatedUserName)
-                .orElseThrow(() -> new AccessDeniedException("Usuario autenticado nao encontrado."));
+        UserInfo authenticatedUser = buscarUsuarioAutenticado(authenticatedUserName);
         boolean isAdmin = authenticatedUser.getRole() != null
                 && RoleEnum.ROLE_ADMIN.equals(authenticatedUser.getRole().getName());
 
         if (!isAdmin && !authenticatedUser.getId().equals(targetUserId)) {
             throw new AccessDeniedException("Voce nao tem permissao para acessar estes documentos.");
         }
+    }
+
+    private void validarAcessoAdministrador(String authenticatedUserName) {
+        UserInfo authenticatedUser = buscarUsuarioAutenticado(authenticatedUserName);
+        boolean isAdmin = authenticatedUser.getRole() != null
+                && RoleEnum.ROLE_ADMIN.equals(authenticatedUser.getRole().getName());
+
+        if (!isAdmin) {
+            throw new AccessDeniedException("Apenas administradores podem excluir documentos.");
+        }
+    }
+
+    private UserInfo buscarUsuarioAutenticado(String authenticatedUserName) {
+        if (authenticatedUserName == null || authenticatedUserName.isBlank()) {
+            throw new AccessDeniedException("Autenticacao obrigatoria.");
+        }
+
+        return userLoginRepository.findByUserName(authenticatedUserName)
+                .orElseThrow(() -> new AccessDeniedException("Usuario autenticado nao encontrado."));
     }
 
     private void validarCampo(String campo) {

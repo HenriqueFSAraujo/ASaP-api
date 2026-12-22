@@ -115,7 +115,7 @@ src/main/java/pdev/com/agenda/
 | GET | `/api/documentos-gerais-pdf/download/list/{campo}` | idem | Download em massa (base64) |
 | DELETE | `/api/documentos-gerais-pdf/{id}` | idem | Exclusão de um arquivo individual |
 
-> Os endpoints de documentos exigem Bearer token e só permitem acesso ao próprio usuário ou a um administrador.
+> Os endpoints de documentos exigem Bearer token. Upload, listagem e download permitem o próprio usuário ou um administrador; exclusão é exclusiva de `ROLE_ADMIN`.
 
 **Observações sobre endpoints**:
 - `DocumentosGeraisPdfController` usa um `switch (campo)` gigante (17 cases) que se repete em 2 endpoints — candidato a refactor (Map<String, Function<...>> ou estratégia).
@@ -289,6 +289,12 @@ docker run -p 8080:8080 \
 ## 10. Histórico de mudanças aplicadas
 
 > Quando uma dívida da §6 for resolvida, mova o item pra cá com referência ao commit/migration.
+
+### 2026-12-22 — Revisão e exclusão de documentos exclusiva para ADMIN
+
+- A exclusão de PDFs exige `ROLE_ADMIN`; estudantes não podem excluir documentos próprios nem de terceiros.
+- A revisão administrativa usa o endpoint existente para remover o PDF incorreto e reenviar o arquivo na categoria correta.
+- Upload, listagem e download continuam permitindo acesso do proprietário ou de um administrador.
 
 ### 2026-07-08 — Fix: 500 em `/api/declaracoes/{userId}` + 404 espúrio em formulários vazios
 

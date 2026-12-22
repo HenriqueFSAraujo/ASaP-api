@@ -37,25 +37,12 @@ class DocumentosGeraisPdfServiceTest {
     private DocumentosGeraisPdfService service;
 
     @Test
-    void ownerCanDeleteOwnDocument() {
-        DocumentoPdf document = documentOwnedBy(10L);
-        when(documentoPdfRepository.findById(1L)).thenReturn(Optional.of(document));
-        when(userLoginRepository.findByUserName("student")).thenReturn(Optional.of(user(10L, RoleEnum.ROLE_USER)));
-
-        service.deletarPorId(1L, "student");
-
-        verify(documentoPdfRepository).delete(document);
-    }
-
-    @Test
-    void studentCannotDeleteAnotherUsersDocument() {
-        DocumentoPdf document = documentOwnedBy(20L);
-        when(documentoPdfRepository.findById(1L)).thenReturn(Optional.of(document));
+    void studentCannotDeleteOwnDocument() {
         when(userLoginRepository.findByUserName("student")).thenReturn(Optional.of(user(10L, RoleEnum.ROLE_USER)));
 
         assertThrows(AccessDeniedException.class, () -> service.deletarPorId(1L, "student"));
 
-        verify(documentoPdfRepository, never()).delete(document);
+        verify(documentoPdfRepository, never()).findById(1L);
     }
 
     @Test
