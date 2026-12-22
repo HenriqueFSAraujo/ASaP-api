@@ -164,7 +164,7 @@ Esta seção é o **inventário de problemas** identificados na varredura. Use c
 | C4 | Authorities/roles **não são carregados** no `SecurityContext` (`new UsernamePasswordAuthenticationToken(user, null, null)`) → `@PreAuthorize`/role-based authorization não funciona | `CustomAuthorizationFilterConfig.java:34` |
 | C5 | Secret do JWT hardcoded em `application-dev.properties` | `application-dev.properties:16` |
 | C6 | Senha do banco em texto plano em `application-local.properties` | linha 4 |
-| C7 | Token JWT expira em **10 minutos** e é persistido no banco (anti-pattern para JWT stateless) | `TokenService.java:25`, `AuthService.java:31-32` |
+| C7 | Token JWT é persistido no banco (anti-pattern para JWT stateless) | `AuthService.java:31-32` |
 | C8 | `successfulAuthentication` no `CustomAuthenticationFilterConfig` faz cast `(UserInfo) auth.getPrincipal()` — o `DaoAuthenticationProvider` devolve um `org.springframework.security.core.userdetails.User`, não `UserInfo` → o filtro de autenticação form-based provavelmente **nunca foi exercitado** (login real é via `AuthService`) | `CustomAuthenticationFilterConfig.java:40` |
 
 ### 6.2 Críticos (estabilidade / Flyway)
@@ -289,6 +289,12 @@ docker run -p 8080:8080 \
 ## 10. Histórico de mudanças aplicadas
 
 > Quando uma dívida da §6 for resolvida, mova o item pra cá com referência ao commit/migration.
+
+### 2026-12-22 — Expiração de JWT ampliada para 10 horas
+
+- Tokens de acesso agora expiram 10 horas após a emissão; teste unitário verifica o prazo assinado.
+- Tokens já emitidos mantêm o prazo original de 10 minutos; a alteração vale para novos logins.
+- O limite de upload foi alinhado para 50 documentos por categoria, igual ao front; testes cobrem os limites 50/51.
 
 ### 2026-12-22 — Revisão e exclusão de documentos exclusiva para ADMIN
 

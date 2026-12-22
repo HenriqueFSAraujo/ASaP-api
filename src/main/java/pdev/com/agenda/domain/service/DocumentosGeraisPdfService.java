@@ -23,7 +23,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class DocumentosGeraisPdfService {
 
-    private static final int MAX_ARQUIVOS_POR_TIPO = 5;
+    private static final int MAX_ARQUIVOS_POR_TIPO = 50;
     private static final long MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
     private static final Set<String> TIPOS_VALIDOS = Set.of(

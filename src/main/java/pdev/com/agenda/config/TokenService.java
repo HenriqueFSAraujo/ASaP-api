@@ -7,11 +7,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import pdev.com.agenda.domain.entity.UserInfo;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 import java.util.Optional;
 
 @Component
 public class TokenService {
+
+    private static final Duration TOKEN_LIFETIME = Duration.ofHours(10);
 
     @Value("${agenda.api.security.token.secret}")
     private String secret;
@@ -21,7 +25,7 @@ public class TokenService {
 
         return JWT.create()
                 .withSubject(user.getUserName())
-                .withExpiresAt(new Date(System.currentTimeMillis() + 10 * 60 * 1000))
+                .withExpiresAt(Date.from(Instant.now().plus(TOKEN_LIFETIME)))
                 .withIssuer("agenda-service-api")
                 .sign(algorithm);
     }
