@@ -52,6 +52,8 @@ public class SecurityConfig {
                 .csrf().disable()
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // This must precede the broad /api/** whitelist.
+                        .antMatchers("/api/documentos-gerais-pdf/**").authenticated()
                         .antMatchers(AUTH_WHITELIST).permitAll()
                         .anyRequest().authenticated()
                 )

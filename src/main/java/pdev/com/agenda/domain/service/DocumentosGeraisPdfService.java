@@ -3,9 +3,12 @@ package pdev.com.agenda.domain.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.access.AccessDeniedException;
 import pdev.com.agenda.domain.entity.DocumentoPdf;
 import pdev.com.agenda.domain.entity.UserInfo;
+import pdev.com.agenda.domain.enuns.RoleEnum;
 import pdev.com.agenda.domain.repository.DocumentoPdfRepository;
+import pdev.com.agenda.domain.repository.UserLoginRepository;
 import pdev.com.agenda.domain.repository.UserInfoRepository;
 
 import javax.persistence.EntityNotFoundException;
@@ -45,9 +48,11 @@ public class DocumentosGeraisPdfService {
 
     private final DocumentoPdfRepository documentoPdfRepository;
     private final UserInfoRepository usuarioRepository;
+    private final UserLoginRepository userLoginRepository;
 
     @Transactional
-    public DocumentoPdf salvarPdf(Long userId, String campo, MultipartFile file) throws IOException {
+    public DocumentoPdf salvarPdf(Long userId, String campo, MultipartFile file, String authenticatedUserName) throws IOException {
+        validarAcessoUsuario(authenticatedUserName, userId);
         validarCampo(campo);
         validarArquivo(file);
 
@@ -71,21 +76,44 @@ public class DocumentosGeraisPdfService {
         return documentoPdfRepository.save(documento);
     }
 
-    public Optional<DocumentoPdf> buscarPorId(Long id) {
-        return documentoPdfRepository.findById(id);
+    public Optional<DocumentoPdf> buscarPorId(Long id, String authenticatedUserName) {
+        Optional<DocumentoPdf> documento = documentoPdfRepository.findById(id);
+        documento.ifPresent(item -> validarAcessoUsuario(authenticatedUserName, item.getUserInfo().getId()));
+        return documento;
     }
 
-    public List<DocumentoPdf> buscarPorUserId(Long userId) {
+    public List<DocumentoPdf> buscarPorUserId(Long userId, String authenticatedUserName) {
+        validarAcessoUsuario(authenticatedUserName, userId);
         return documentoPdfRepository.findAllByUserInfoId(userId);
     }
 
-    public List<DocumentoPdf> buscarPorUserIdETipo(Long userId, String campo) {
+    public List<DocumentoPdf> buscarPorUserIdETipo(Long userId, String campo, String authenticatedUserName) {
+        validarAcessoUsuario(authenticatedUserName, userId);
         validarCampo(campo);
         return documentoPdfRepository.findAllByUserInfoIdAndTipoDocumento(userId, campo);
     }
 
-    public void deletarPorId(Long id) {
-        documentoPdfRepository.deleteById(id);
+    @Transactional
+    public void deletarPorId(Long id, String authenticatedUserName) {
+        DocumentoPdf documento = documentoPdfRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Documento nao encontrado com ID: " + id));
+        validarAcessoUsuario(authenticatedUserName, documento.getUserInfo().getId());
+        documentoPdfRepository.delete(documento);
+    }
+
+    private void validarAcessoUsuario(String authenticatedUserName, Long targetUserId) {
+        if (authenticatedUserName == null || authenticatedUserName.isBlank()) {
+            throw new AccessDeniedException("Autenticacao obrigatoria.");
+        }
+
+        UserInfo authenticatedUser = userLoginRepository.findByUserName(authenticatedUserName)
+                .orElseThrow(() -> new AccessDeniedException("Usuario autenticado nao encontrado."));
+        boolean isAdmin = authenticatedUser.getRole() != null
+                && RoleEnum.ROLE_ADMIN.equals(authenticatedUser.getRole().getName());
+
+        if (!isAdmin && !authenticatedUser.getId().equals(targetUserId)) {
+            throw new AccessDeniedException("Voce nao tem permissao para acessar estes documentos.");
+        }
     }
 
     private void validarCampo(String campo) {

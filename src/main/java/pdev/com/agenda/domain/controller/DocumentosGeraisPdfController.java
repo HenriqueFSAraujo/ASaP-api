@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,8 +38,9 @@ public class DocumentosGeraisPdfController {
     public ResponseEntity<String> uploadPdf(
             @Parameter(description = "ID do usuario", required = true) @RequestParam("userId") Long userId,
             @Parameter(description = "Nome do campo do documento", required = true, example = "singleRegistryRegistration") @PathVariable String campo,
-            @Parameter(description = "Arquivo PDF a ser enviado", required = true) @RequestParam("file") MultipartFile file) throws Exception {
-        pdfService.salvarPdf(userId, campo, file);
+            @Parameter(description = "Arquivo PDF a ser enviado", required = true) @RequestParam("file") MultipartFile file,
+            Authentication authentication) throws Exception {
+        pdfService.salvarPdf(userId, campo, file, authentication.getName());
         return ResponseEntity.ok("PDF salvo para o campo: " + campo);
     }
 
@@ -46,8 +48,9 @@ public class DocumentosGeraisPdfController {
     @GetMapping("/download/{id}/{campo}")
     public ResponseEntity<byte[]> downloadPdf(
             @Parameter(description = "ID do documento", required = true) @PathVariable Long id,
-            @Parameter(description = "Nome do campo do documento", required = true, example = "singleRegistryRegistration") @PathVariable String campo) {
-        return pdfService.buscarPorId(id)
+            @Parameter(description = "Nome do campo do documento", required = true, example = "singleRegistryRegistration") @PathVariable String campo,
+            Authentication authentication) {
+        return pdfService.buscarPorId(id, authentication.getName())
                 .filter(documento -> campo.equals(documento.getTipoDocumento()))
                 .map(documento -> ResponseEntity.ok()
                         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nomeArquivoOuPadrao(documento) + "\"")
@@ -60,8 +63,9 @@ public class DocumentosGeraisPdfController {
     @GetMapping("/download/list/{campo}")
     public ResponseEntity<List<Map<String, Object>>> downloadPdfList(
             @Parameter(description = "ID do usuario", required = true) @RequestParam("userId") Long userId,
-            @Parameter(description = "Nome do campo do documento", required = true, example = "singleRegistryRegistration") @PathVariable String campo) {
-        List<DocumentoPdf> documentos = pdfService.buscarPorUserIdETipo(userId, campo);
+            @Parameter(description = "Nome do campo do documento", required = true, example = "singleRegistryRegistration") @PathVariable String campo,
+            Authentication authentication) {
+        List<DocumentoPdf> documentos = pdfService.buscarPorUserIdETipo(userId, campo, authentication.getName());
         List<Map<String, Object>> arquivos = documentos.stream()
                 .map(documento -> {
                     Map<String, Object> map = new HashMap<>();
@@ -79,11 +83,10 @@ public class DocumentosGeraisPdfController {
 
     @Operation(summary = "Remove um documento PDF", description = "Apaga um arquivo individual pelo seu ID.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletarPdf(@Parameter(description = "ID do documento", required = true) @PathVariable Long id) {
-        if (pdfService.buscarPorId(id).isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        pdfService.deletarPorId(id);
+    public ResponseEntity<Void> deletarPdf(
+            @Parameter(description = "ID do documento", required = true) @PathVariable Long id,
+            Authentication authentication) {
+        pdfService.deletarPorId(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 

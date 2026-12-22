@@ -113,6 +113,9 @@ src/main/java/pdev/com/agenda/
 | POST | `/api/documentos-gerais-pdf/upload/{campo}` | `DocumentosGeraisPdfController` | Upload de PDF por campo |
 | GET | `/api/documentos-gerais-pdf/download/{id}/{campo}` | idem | Download por campo |
 | GET | `/api/documentos-gerais-pdf/download/list/{campo}` | idem | Download em massa (base64) |
+| DELETE | `/api/documentos-gerais-pdf/{id}` | idem | Exclusão de um arquivo individual |
+
+> Os endpoints de documentos exigem Bearer token e só permitem acesso ao próprio usuário ou a um administrador.
 
 **Observações sobre endpoints**:
 - `DocumentosGeraisPdfController` usa um `switch (campo)` gigante (17 cases) que se repete em 2 endpoints — candidato a refactor (Map<String, Function<...>> ou estratégia).
